@@ -1347,6 +1347,12 @@ func (fe *frontendServer) getOrderHistory(ctx context.Context, userID string) (*
    - After successful order, CheckoutService calls `SaveOrder`
    - Sends order details (user_id, order_id, items, total)
 
+---
+
+# gRPC Communication Flow (cont.)
+
+## Service-to-Service Communication (cont.)
+
 3. **OrderHistoryService → PostgreSQL** (SQL)
    - Saves order to `orders` table
    - Saves order items to `order_items` table
@@ -1357,7 +1363,12 @@ func (fe *frontendServer) getOrderHistory(ctx context.Context, userID string) (*
    - Frontend calls `GetOrderHistory` with user session ID
    - Returns list of orders with items and prices
 
-**Key Points**:
+---
+
+# gRPC Communication Flow (cont.)
+
+## Key Points
+
 - All inter-service communication uses **gRPC**
 - Frontend uses **HTTP** for user requests
 - OrderHistoryService uses **SQL** for database operations
