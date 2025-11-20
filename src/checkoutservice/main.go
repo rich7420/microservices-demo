@@ -81,6 +81,9 @@ type checkoutService struct {
 
 	paymentSvcAddr string
 	paymentSvcConn *grpc.ClientConn
+
+	orderHistorySvcAddr string
+	orderHistorySvcConn *grpc.ClientConn
 }
 
 func main() {
@@ -112,6 +115,7 @@ func main() {
 	mustMapEnv(&svc.currencySvcAddr, "CURRENCY_SERVICE_ADDR")
 	mustMapEnv(&svc.emailSvcAddr, "EMAIL_SERVICE_ADDR")
 	mustMapEnv(&svc.paymentSvcAddr, "PAYMENT_SERVICE_ADDR")
+	mustMapEnv(&svc.orderHistorySvcAddr, "ORDER_HISTORY_SERVICE_ADDR")
 
 	mustConnGRPC(ctx, &svc.shippingSvcConn, svc.shippingSvcAddr)
 	mustConnGRPC(ctx, &svc.productCatalogSvcConn, svc.productCatalogSvcAddr)
@@ -119,6 +123,7 @@ func main() {
 	mustConnGRPC(ctx, &svc.currencySvcConn, svc.currencySvcAddr)
 	mustConnGRPC(ctx, &svc.emailSvcConn, svc.emailSvcAddr)
 	mustConnGRPC(ctx, &svc.paymentSvcConn, svc.paymentSvcAddr)
+	mustConnGRPC(ctx, &svc.orderHistorySvcConn, svc.orderHistorySvcAddr)
 
 	log.Infof("service config: %+v", svc)
 
@@ -274,6 +279,14 @@ func (cs *checkoutService) PlaceOrder(ctx context.Context, req *pb.PlaceOrderReq
 	} else {
 		log.Infof("order confirmation email sent to %q", req.Email)
 	}
+
+	// Save order to history
+	if err := cs.saveOrderHistory(ctx, req.UserId, orderResult); err != nil {
+		log.Warnf("failed to save order history: %+v", err)
+	} else {
+		log.Infof("order history saved for user %q", req.UserId)
+	}
+
 	resp := &pb.PlaceOrderResponse{Order: orderResult}
 	return resp, nil
 }
@@ -390,4 +403,14 @@ func (cs *checkoutService) shipOrder(ctx context.Context, address *pb.Address, i
 		return "", fmt.Errorf("shipment failed: %+v", err)
 	}
 	return resp.GetTrackingId(), nil
+}
+
+func (cs *checkoutService) saveOrderHistory(ctx context.Context, userID string, order *pb.OrderResult) error {
+	_, err := pb.NewOrderHistoryServiceClient(cs.orderHistorySvcConn).SaveOrder(ctx, &pb.SaveOrderRequest{
+		UserId: userID,
+		Order:  order})
+	if err != nil {
+		return fmt.Errorf("failed to save order history: %+v", err)
+	}
+	return nil
 }

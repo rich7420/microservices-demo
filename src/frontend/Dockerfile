@@ -17,10 +17,18 @@ ARG TARGETOS
 ARG TARGETARCH
 WORKDIR /src
 
+# Install protoc and protoc-gen-go
+RUN apk add --no-cache protobuf
+RUN go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
+RUN go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
+
 # restore dependencies
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
+
+# Generate proto files
+RUN ./genproto.sh || true
 
 # Skaffold passes in debug-oriented compiler flags
 ARG SKAFFOLD_GO_GCFLAGS

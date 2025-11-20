@@ -1,0 +1,162 @@
+# Copyright 2024 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orderhistoryservice
+  labels:
+    app: orderhistoryservice
+spec:
+  selector:
+    matchLabels:
+      app: orderhistoryservice
+  template:
+    metadata:
+      labels:
+        app: orderhistoryservice
+    spec:
+      serviceAccountName: orderhistoryservice
+      terminationGracePeriodSeconds: 5
+      containers:
+      - name: server
+        image: orderhistoryservice
+        ports:
+        - name: grpc
+          containerPort: 50052
+        env:
+        - name: PORT
+          value: "50052"
+        - name: POSTGRES_HOST
+          value: "postgres-orderhistory"
+        - name: POSTGRES_PORT
+          value: "5432"
+        - name: POSTGRES_USER
+          value: "orderhistory"
+        - name: POSTGRES_PASSWORD
+          value: "orderhistory"
+        - name: POSTGRES_DB
+          value: "orderhistory"
+        - name: PRODUCT_CATALOG_SERVICE_ADDR
+          value: "productcatalogservice:3550"
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 200m
+            memory: 256Mi
+        readinessProbe:
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          grpc:
+            port: 50052
+        livenessProbe:
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          grpc:
+            port: 50052
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orderhistoryservice
+  labels:
+    app: orderhistoryservice
+spec:
+  type: ClusterIP
+  selector:
+    app: orderhistoryservice
+  ports:
+  - name: grpc
+    port: 50052
+    targetPort: 50052
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: orderhistoryservice
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres-orderhistory
+  labels:
+    app: postgres-orderhistory
+spec:
+  selector:
+    matchLabels:
+      app: postgres-orderhistory
+  template:
+    metadata:
+      labels:
+        app: postgres-orderhistory
+    spec:
+      containers:
+      - name: postgres
+        image: postgres:15-alpine
+        ports:
+        - containerPort: 5432
+        env:
+        - name: POSTGRES_USER
+          value: "orderhistory"
+        - name: POSTGRES_PASSWORD
+          value: "orderhistory"
+        - name: POSTGRES_DB
+          value: "orderhistory"
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            cpu: 200m
+            memory: 512Mi
+        volumeMounts:
+        - mountPath: /var/lib/postgresql/data
+          name: postgres-data
+        readinessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - pg_isready -U orderhistory
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        livenessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - pg_isready -U orderhistory
+          initialDelaySeconds: 10
+          periodSeconds: 10
+      volumes:
+      - name: postgres-data
+        emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-orderhistory
+  labels:
+    app: postgres-orderhistory
+spec:
+  type: ClusterIP
+  selector:
+    app: postgres-orderhistory
+  ports:
+  - name: postgres
+    port: 5432
+    targetPort: 5432
+

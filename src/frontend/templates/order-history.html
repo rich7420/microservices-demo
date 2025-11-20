@@ -1,0 +1,107 @@
+<!--
+ Copyright 2024 Google LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+
+{{ define "order-history" }}
+
+    {{ template "header" . }}
+
+    <div {{ with $.platform_css }} class="{{.}}" {{ end }}>
+        <span class="platform-flag">
+            {{$.platform_name}}
+        </span>
+    </div>
+
+    <main role="main" class="order-history">
+        <div class="container">
+            <div class="row">
+                <div class="col-12">
+                    <h2 class="order-history-title">Order History</h2>
+                </div>
+            </div>
+
+            {{ if and $.orders (gt (len $.orders) 0) }}
+                {{ range $.orders }}
+                <div class="order-history-card">
+                    <div class="order-header">
+                        <div class="order-header-left">
+                            <div class="order-id-label">Order #</div>
+                            <div class="order-id-value">{{ .Order.OrderId }}</div>
+                            {{ if .Order.ShippingTrackingId }}
+                            <div class="order-tracking">
+                                <span class="tracking-label">Tracking:</span>
+                                <span class="tracking-value">{{ .Order.ShippingTrackingId }}</span>
+                            </div>
+                            {{ end }}
+                        </div>
+                        <div class="order-header-right">
+                            <div class="order-date">{{ .Order.CreatedAt }}</div>
+                        </div>
+                    </div>
+
+                    <div class="order-items-section">
+                        {{ range .Items }}
+                        <div class="order-item-card">
+                            <div class="order-item-image-container">
+                                {{ if .Item.ProductPicture }}
+                                <img src="{{ $.baseUrl }}{{ .Item.ProductPicture }}" alt="{{ .Item.ProductName }}" class="order-item-image">
+                                {{ else }}
+                                <div class="order-item-placeholder">No Image</div>
+                                {{ end }}
+                            </div>
+                            <div class="order-item-details">
+                                <div class="order-item-name">{{ .Item.ProductName }}</div>
+                                <div class="order-item-meta">
+                                    <span class="order-item-quantity">Qty: {{ .Item.Quantity }}</span>
+                                    <span class="order-item-separator">•</span>
+                                    <span class="order-item-id">ID: {{ .Item.ProductId }}</span>
+                                </div>
+                            </div>
+                            <div class="order-item-price">
+                                {{ renderMoney .Price }}
+                            </div>
+                        </div>
+                        {{ end }}
+                    </div>
+
+                    <div class="order-footer">
+                        <div class="order-total-label">Total Paid</div>
+                        <div class="order-total-value">{{ renderMoney .TotalPrice }}</div>
+                    </div>
+                </div>
+                {{ end }}
+            {{ else }}
+                <div class="order-history-empty">
+                    <div class="empty-state-icon">📦</div>
+                    <h3>No order history found</h3>
+                    <p>You haven't placed any orders yet.</p>
+                    <a class="cymbal-button-primary" href="{{ $.baseUrl }}/" role="button">
+                        Continue Shopping
+                    </a>
+                </div>
+            {{ end }}
+
+            <div class="row padding-y-24">
+                <div class="col-12 text-center">
+                    <a class="cymbal-button-secondary" href="{{ $.baseUrl }}/" role="button">
+                        ← Back to Home
+                    </a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    {{ template "footer" . }}
+{{ end }}

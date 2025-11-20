@@ -125,3 +125,10 @@ func (fe *frontendServer) getAd(ctx context.Context, ctxKeys []string) ([]*pb.Ad
 	})
 	return resp.GetAds(), errors.Wrap(err, "failed to get ads")
 }
+
+func (fe *frontendServer) getOrderHistory(ctx context.Context, userID string) (*pb.GetOrderHistoryResponse, error) {
+	resp, err := pb.NewOrderHistoryServiceClient(fe.orderHistorySvcConn).GetOrderHistory(ctx, &pb.GetOrderHistoryRequest{
+		UserId: userID,
+	})
+	return resp, errors.Wrap(err, "failed to get order history")
+}

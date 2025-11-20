@@ -260,3 +260,39 @@ message Ad {
     // short advertisement text to display.
     string text = 2;
 }
+
+// ------------Order History service------------------
+
+service OrderHistoryService {
+    rpc SaveOrder(SaveOrderRequest) returns (Empty) {}
+    rpc GetOrderHistory(GetOrderHistoryRequest) returns (GetOrderHistoryResponse) {}
+}
+
+message SaveOrderRequest {
+    string user_id = 1;
+    OrderResult order = 2;
+}
+
+message GetOrderHistoryRequest {
+    string user_id = 1;
+}
+
+message GetOrderHistoryResponse {
+    repeated OrderHistoryEntry orders = 1;
+}
+
+message OrderHistoryEntry {
+    string order_id = 1;
+    string created_at = 2;  // ISO 8601 timestamp
+    repeated OrderHistoryItem items = 3;
+    Money total_cost = 4;
+    string shipping_tracking_id = 5;
+}
+
+message OrderHistoryItem {
+    string product_id = 1;
+    string product_name = 2;
+    string product_picture = 3;
+    int32 quantity = 4;
+    Money price = 5;
+}

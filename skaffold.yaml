@@ -39,14 +39,17 @@ build:
     context: src/paymentservice
   - image: currencyservice
     context: src/currencyservice
-  - image: cartservice
-    context: src/cartservice/src
-    docker:
-      dockerfile: Dockerfile
+  # cartservice temporarily disabled - using pre-built image due to ARM64 build issues
+  # - image: cartservice
+  #   context: src/cartservice/src
+  #   docker:
+  #     dockerfile: Dockerfile
   - image: frontend
     context: src/frontend
   - image: adservice
     context: src/adservice
+  - image: orderhistoryservice
+    context: src/orderhistoryservice
   tagPolicy:
     gitCommit: {}
   local:

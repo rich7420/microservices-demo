@@ -400,6 +400,69 @@ func (fe *frontendServer) placeOrderHandler(w http.ResponseWriter, r *http.Reque
 	}
 }
 
+func (fe *frontendServer) orderHistoryHandler(w http.ResponseWriter, r *http.Request) {
+	log := r.Context().Value(ctxKeyLog{}).(logrus.FieldLogger)
+	log.WithField("currency", currentCurrency(r)).Info("order history")
+
+	currencies, err := fe.getCurrencies(r.Context())
+	if err != nil {
+		renderHTTPError(log, r, w, errors.Wrap(err, "could not retrieve currencies"), http.StatusInternalServerError)
+		return
+	}
+
+	// Get order history
+	history, err := fe.getOrderHistory(r.Context(), sessionID(r))
+	if err != nil {
+		log.WithField("error", err).Warn("failed to get order history")
+		history = &pb.GetOrderHistoryResponse{Orders: []*pb.OrderHistoryEntry{}}
+	}
+
+	// Convert currency for each order
+	type orderView struct {
+		Order      *pb.OrderHistoryEntry
+		TotalPrice *pb.Money
+		Items      []struct {
+			Item  *pb.OrderHistoryItem
+			Price *pb.Money
+		}
+	}
+	orders := make([]orderView, len(history.GetOrders()))
+	for i, order := range history.GetOrders() {
+		totalPrice, err := fe.convertCurrency(r.Context(), order.GetTotalCost(), currentCurrency(r))
+		if err != nil {
+			log.WithField("error", err).Warn("failed to convert currency for order")
+			totalPrice = order.GetTotalCost()
+		}
+		items := make([]struct {
+			Item  *pb.OrderHistoryItem
+			Price *pb.Money
+		}, len(order.GetItems()))
+		for j, item := range order.GetItems() {
+			itemPrice, err := fe.convertCurrency(r.Context(), item.GetPrice(), currentCurrency(r))
+			if err != nil {
+				itemPrice = item.GetPrice()
+			}
+			items[j] = struct {
+				Item  *pb.OrderHistoryItem
+				Price *pb.Money
+			}{item, itemPrice}
+		}
+		orders[i] = orderView{
+			Order:      order,
+			TotalPrice: totalPrice,
+			Items:      items,
+		}
+	}
+
+	if err := templates.ExecuteTemplate(w, "order-history", injectCommonTemplateData(r, map[string]interface{}{
+		"orders":        orders,
+		"currencies":    currencies,
+		"show_currency": true,
+	})); err != nil {
+		log.Println(err)
+	}
+}
+
 func (fe *frontendServer) assistantHandler(w http.ResponseWriter, r *http.Request) {
 	currencies, err := fe.getCurrencies(r.Context())
 	if err != nil {
